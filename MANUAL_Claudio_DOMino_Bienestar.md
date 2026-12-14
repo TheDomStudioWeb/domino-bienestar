@@ -209,3 +209,12 @@ La pantalla de ingreso muestra un solo botón dorado **Ingresar**. Al tocarlo, e
 - Al elegir la actividad se carga un horario típico (Odontología: lunes a viernes de 9 a 13 y de 16 a 20) y cada profesional nuevo lo copia hasta que se cambie.
 - Vacaciones, feriados y licencias: Agenda de turnos → **Bloquear horarios**.
 - **Opción a pedido (no está hecha):** que cada profesional pueda editar solo su propio horario. Daniel decidió agregarla únicamente si la Dirección de algún centro la pide.
+
+## Seguridad: correo confirmado (14/12/2026)
+- **Qué cambió:** para entrar, cada persona tiene que haber confirmado que el correo es suyo. Así nadie puede crearse una cuenta con el correo de otro (por ejemplo, un cliente al que todavía no se le mandó el acceso) y entrar en su lugar.
+- **Cómo se confirma:** la primera vez que alguien ingresa sin haber confirmado, la app le manda un mail y le muestra: «Falta confirmar que tu correo es tuyo…». Abre el mail, toca el enlace y vuelve a ingresar con la misma clave. Es una sola vez.
+- **Quién ya está confirmado:** quien creó su clave con el mail de «Enviar acceso» u «Olvidé mi contraseña». Los que entraban con una clave temporal que les pasó Daniel tienen que confirmar una vez.
+- **Preguntas frecuentes:**
+  - *«No me llegó el mail»*: que revise spam o promociones y que vuelva a ingresar (se manda otro). Si sigue sin llegar, que use «¿Olvidaste tu contraseña?»: ese mail también confirma el correo.
+  - *«Me dice que falta confirmar pero ya toqué el enlace»*: que cierre la app y vuelva a ingresar con su clave.
+  - *«Dice que el correo ya tenía cuenta»* (al dar de alta a alguien): la persona conserva su clave. Si no la recuerda, o no fue ella quien creó esa cuenta, que use «Olvidé mi contraseña»: al cambiar la clave se cierra cualquier otra sesión.

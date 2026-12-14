@@ -6,7 +6,8 @@ service cloud.firestore {
     // Cada persona del personal tiene un documento users/{correo en minúsculas} con su nivel y el negocio (centro) al que pertenece.
     // Todos los datos de un centro viven bajo negocios/{id}/… y SOLO los ve el personal de ese centro.
     function mail() { return request.auth.token.email.lower(); }
-    function logueado() { return request.auth != null && request.auth.token.email != null; }
+    // Solo cuentan los correos confirmados: nadie puede crearse una cuenta con el correo de otro y entrar en su lugar.
+    function logueado() { return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true; }
     function perfilDe() { return get(/databases/$(database)/documents/users/$(mail())).data; }
     function activoG() { return logueado() && exists(/databases/$(database)/documents/users/$(mail())) && perfilDe().activo == true; }
     function esSuperadmin() { return logueado() && exists(/databases/$(database)/documents/superadmins/$(mail())); }

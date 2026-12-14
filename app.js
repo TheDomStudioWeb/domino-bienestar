@@ -683,6 +683,9 @@ async function iniciarApp() {
             window.location.replace('login.html');
             return;
         }
+        // Correo sin confirmar: se cierra la sesión y el ingreso le manda el mail para confirmarlo.
+        if (!usuario.emailVerified) { try { await usuario.reload(); } catch (e) {} }
+        if (!usuario.emailVerified) { try { await signOut(auth); } catch (e) {} window.location.replace('login.html'); return; }
         
         // Perfil: documento users/{correo en minúsculas}. Trae el rol y el negocio al que pertenece.
         let perfilSnap = null;

@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, setPersistence, browserLocalPersistence, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, setPersistence, browserLocalPersistence, sendPasswordResetEmail, sendEmailVerification, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
 try { const _n = new URLSearchParams(location.search).get("n"); if (_n && /^[a-z0-9-]{3,60}$/.test(_n)) localStorage.setItem("domino_nid", _n); } catch (e) {}
 const firebaseConfig = {
@@ -13,6 +13,24 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+
+// Seguridad: solo entra quien confirmó que el correo es suyo (las reglas de Firestore lo exigen).
+// Así nadie puede crearse una cuenta con el correo de otra persona y entrar en su lugar.
+async function correoConfirmado(u) {
+    if (!u || u.emailVerified) return !!u;
+    try { await u.reload(); } catch (e) { /* sin conexión: se revisa en el próximo ingreso */ }
+    if (u.emailVerified) { try { await u.getIdToken(true); } catch (e) {} return true; }
+    return false;
+}
+async function pedirConfirmacion(u, email) {
+    let enviado = true;
+    try { await sendEmailVerification(u); } catch (e) { enviado = false; }
+    try { await signOut(auth); } catch (e) {}
+    const err = new Error(enviado
+        ? `Falta confirmar que ${email} es tu correo. Te mandamos un mail: abrilo, tocá el enlace y volvé a ingresar.`
+        : `Falta confirmar que ${email} es tu correo. Buscá el mail que te mandamos (también en spam), tocá el enlace y volvé a ingresar.`);
+    err.propio = true; throw err;
+}
 
 // Ingreso "líquido" (dom-login.js): el botón se divide en los campos y al entrar se vuelve a unir
 const mensajeError = (e) => {
@@ -31,8 +49,9 @@ window.__dl = window.DomLogin.mount(document.getElementById('dl-host'), {
     enviar: async (v) => {
         try {
             await setPersistence(auth, browserLocalPersistence);
-            await signInWithEmailAndPassword(auth, v.email, v.clave);
-        } catch (error) { console.error(error); throw new Error(mensajeError(error)); }
+            const cred = await signInWithEmailAndPassword(auth, v.email, v.clave);
+            if (!(await correoConfirmado(cred.user))) await pedirConfirmacion(cred.user, v.email);
+        } catch (error) { if (error && error.propio) throw error; console.error(error); throw new Error(mensajeError(error)); }
     },
     hecho: () => window.location.replace('portal-cliente.html?n=' + encodeURIComponent((() => { try { return new URLSearchParams(location.search).get('n') || localStorage.getItem('domino_nid') || ''; } catch (e) { return ''; } })()))
 });

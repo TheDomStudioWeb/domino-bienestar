@@ -113,6 +113,9 @@ onAuthStateChanged(auth, async (usuario) => {
         window.location.replace('login-cliente.html?n=' + encodeURIComponent(negocioActual()));
         return;
     }
+    // Correo sin confirmar: se cierra la sesión y el ingreso le manda el mail para confirmarlo.
+    if (!usuario.emailVerified) { try { await usuario.reload(); } catch (e) {} }
+    if (!usuario.emailVerified) { try { await signOut(auth); } catch (e) {} window.location.replace('login-cliente.html?n=' + encodeURIComponent(negocioActual())); return; }
     const usuarioId = usuario.email;
     await cargarEmpresasCliente(usuarioId);
     if (!ID_CLIENTE) {

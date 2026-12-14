@@ -76,6 +76,7 @@ function emailDeIdToken_(idToken) {
   let pl; try { pl = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(x[1] + '='.repeat((4 - x[1].length % 4) % 4))).getDataAsString()); } catch (e) { throw falla_('sesion_invalida'); }
   const email = String(pl.email || '').toLowerCase();
   if (!email || pl.aud !== FIREBASE_PROYECTO || !(Number(pl.exp) * 1000 > Date.now())) throw falla_('sesion_invalida');
+  if (pl.email_verified !== true) throw falla_('correo_sin_confirmar'); // nadie entra con el correo de otro: Firestore verifica la firma del token al leer el perfil
   return email;
 }
 function vigenteFb_(n) { if (!n) return false; if (n.estado === 'activo') return true; if (n.estado !== 'prueba') return false; return !n.vence || Date.parse(n.vence) > Date.now(); }

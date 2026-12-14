@@ -62,7 +62,7 @@ button.sec{background:transparent;color:var(--or);border:1px solid var(--or)}but
 <script src="../turnos/config.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, getDocs, collection, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 const CFG = { apiKey: "AIzaSyB0y7cFZ-HnGrasLsg-HTeWXvenZSZzSpQ", authDomain: "domino-bienestar.firebaseapp.com", projectId: "domino-bienestar", storageBucket: "domino-bienestar.firebasestorage.app", messagingSenderId: "68194219142", appId: "1:68194219142:web:cf68e1a910584c963f4d07" };
 const app = initializeApp(CFG), au = getAuth(app), db = getFirestore(app), $ = id => document.getElementById(id);
@@ -75,13 +75,18 @@ $('n-id').oninput = () => { idAuto = false; };
 
 $('l-go').onclick = async () => {
   $('l-er').textContent = ''; $('l-go').disabled = true;
-  try { await signInWithEmailAndPassword(au, $('l-em').value.trim(), $('l-cl').value); }
+  try {
+    const c = await signInWithEmailAndPassword(au, $('l-em').value.trim(), $('l-cl').value);
+    if (!c.user.emailVerified) { let ok = true; try { await sendEmailVerification(c.user); } catch (e) { ok = false; } await signOut(au); $('l-er').textContent = 'Falta confirmar el correo. ' + (ok ? 'Le enviamos un mail: toque el enlace y vuelva a ingresar.' : 'Busque el mail que le enviamos (también en spam), toque el enlace y vuelva a ingresar.'); }
+  }
   catch (e) { $('l-er').textContent = 'Correo o clave incorrectos.'; }
   $('l-go').disabled = false;
 };
 $('salir').onclick = () => signOut(au);
 onAuthStateChanged(au, async u => {
   if (!u) { $('s-login').hidden = false; $('s-app').hidden = true; return; }
+  if (!u.emailVerified) { try { await u.reload(); } catch (e) {} }
+  if (!u.emailVerified) { await signOut(au); $('l-er').textContent = 'Falta confirmar el correo: ingrese y le enviamos el enlace.'; return; }
   let es = false; try { es = (await getDoc(doc(db, 'superadmins', u.email.toLowerCase()))).exists(); } catch (e) {}
   if (!es) { $('s-login').hidden = false; $('s-app').hidden = true; $('l-er').textContent = 'La cuenta con la que está dentro (' + u.email + ') no es de superadmin. Ingrese con otra cuenta (no se cierra la sesión del Hub en esta pestaña hasta que toque Ingresar).'; return; }
   $('s-login').hidden = true; $('s-app').hidden = false; listar();
@@ -135,8 +140,8 @@ $('n-go').onclick = async () => {
     if (!ya.exists()) await setDoc(ref, { nombre: nom, estado: 'prueba', vence: null, dias_prueba: dias, creado: serverTimestamp() }); pasos.push(ya.exists() ? 'Centro ya registrado.' : 'Centro registrado en prueba de ' + dias + ' días.');
     msg('3/4 Creando la cuenta del propietario…');
     const sec = initializeApp(CFG, 'sec' + Date.now()), sa = getAuth(sec);
-    try { await createUserWithEmailAndPassword(sa, em, cl); pasos.push('Cuenta creada.'); }
-    catch (e) { if (e.code === 'auth/email-already-in-use') pasos.push('Ese correo ya tenía cuenta: conserva su clave.'); else throw e; }
+    try { const c = await createUserWithEmailAndPassword(sa, em, cl); pasos.push('Cuenta creada.'); try { await sendEmailVerification(c.user); pasos.push('Mail de confirmación enviado: tiene que tocar el enlace antes del primer ingreso.'); } catch (e) { pasos.push('El mail de confirmación le llega en su primer ingreso.'); } }
+    catch (e) { if (e.code === 'auth/email-already-in-use') pasos.push('Ese correo ya tenía cuenta: conserva su clave. Si no la recuerda (o no la creó esa persona), que use «Olvidé mi contraseña».'); else throw e; }
     await signOut(sa);
     msg('4/4 Dando el permiso de Dirección…');
     await setDoc(doc(db, 'users', em), { email: em, nombre_display: pn + ' ' + pa, rol_jerarquia: 'senior', activo: true, negocio_id: nid, creado: serverTimestamp() }); pasos.push('Permiso de Dirección cargado.');

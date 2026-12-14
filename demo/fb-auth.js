@@ -5,7 +5,7 @@ const leer = () => { try { return sessionStorage.getItem(U) || ''; } catch (e) {
 const auth = { currentUser: null };
 const refrescar = () => {
   const mail = leer(), u = (SEED.users || []).find(x => x.email === mail);
-  auth.currentUser = mail ? { email: mail, uid: 'demo-' + mail, displayName: u ? u.nombre_display : mail, getIdToken: async () => 'demo' } : null;
+  auth.currentUser = mail ? { email: mail, uid: 'demo-' + mail, displayName: u ? u.nombre_display : mail, emailVerified: true, reload: async () => {}, getIdToken: async () => 'demo' } : null;
 };
 refrescar();
 export const getAuth = () => auth;
@@ -16,4 +16,5 @@ export const onAuthStateChanged = (a, cb) => { detectores.push(cb); setTimeout((
 export const signInWithEmailAndPassword = async (a, email) => { try { sessionStorage.setItem(U, String(email || '').toLowerCase()); } catch (e) {} refrescar(); detectores.forEach(f => f(auth.currentUser)); return { user: auth.currentUser }; };
 export const createUserWithEmailAndPassword = async (a, email) => ({ user: { email: String(email || '').toLowerCase(), uid: 'demo-' + email } });
 export const sendPasswordResetEmail = async () => {};
+export const sendEmailVerification = async () => {};
 export const signOut = async () => { try { sessionStorage.removeItem(U); sessionStorage.removeItem('domino_demo'); } catch (e) {} refrescar(); detectores.forEach(f => f(null)); };

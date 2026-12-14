@@ -2,7 +2,7 @@
 const { crear } = require('./mock'), { seed } = require('./seed'); const assert = require('assert');
 let ok = 0, fail = 0; const T = (n, f) => { try { f(); ok++; console.log('  ✓ ' + n); } catch (e) { fail++; console.log('  ✗ ' + n + '\n     ' + e.message); } };
 const HOY = Date.parse('2026-10-26T13:00:00Z');
-const jwt = (email, aud = 'domino-bienestar', exp = Math.floor(HOY / 1000) + 3600) => 'x.' + Buffer.from(JSON.stringify({ email, aud, exp })).toString('base64url') + '.y';
+const jwt = (email, aud = 'domino-bienestar', exp = Math.floor(HOY / 1000) + 3600, email_verified = true) => 'x.' + Buffer.from(JSON.stringify({ email, aud, exp, email_verified })).toString('base64url') + '.y';
 const nuevo = () => { const m = crear(seed()); m.setAhora(HOY); return m; };
 // Firestore simulado: el token es válido si está registrado; cada doc se ve con cualquier token válido (las reglas reales limitan qué se puede leer)
 const cuenta = (m, email, perfil, neg) => { const t = jwt(email); m.fsDocs[t + '|ok'] = true; m.fsDocs['*|users/' + email] = perfil; if (neg) m.fsDocs['*|negocios/' + perfil.negocio_id] = neg; return t; };
@@ -18,6 +18,7 @@ T('crea la planilla propia del centro y lo anota; repetir no duplica', () => {
   const r2 = m.llamar({ accion: 'crear_negocio', id_token: t, nid: 'gym-uno' }); assert(r2.existente && r2.libro_id === r.libro_id);
   assert.strictEqual(m.llamar({ accion: 'crear_negocio', id_token: t, nid: 'Mal Nombre!' }).error, 'negocio_invalido');
 });
+T('una cuenta con el correo sin confirmar no entra (nadie usa el correo de otro)', () => { const m = nuevo(); assert.strictEqual(m.llamar({ accion: 'crear_negocio', id_token: jwt('daniel@dom.test', 'domino-bienestar', undefined, false), nid: 'abc' }).error, 'correo_sin_confirmar'); assert.strictEqual(m.llamar({ accion: 'sesion_fb', id_token: jwt('daniel@dom.test', 'domino-bienestar', undefined, false) }).error, 'correo_sin_confirmar'); });
 T('el token de otro proyecto o vencido no sirve', () => { const m = nuevo(); assert.strictEqual(m.llamar({ accion: 'crear_negocio', id_token: jwt('daniel@dom.test', 'otro-proyecto'), nid: 'abc' }).error, 'sesion_invalida'); assert.strictEqual(m.llamar({ accion: 'crear_negocio', id_token: jwt('daniel@dom.test', 'domino-bienestar', 5), nid: 'abc' }).error, 'sesion_invalida'); });
 
 console.log('Sesión con cuenta de Firebase');
