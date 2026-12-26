@@ -80,3 +80,7 @@ Mismo estilo que el Inicio de DOMino Bienestar. Cambio solo visual: no cambia ni
 Si el teléfono tiene "reducir movimiento", todo aparece sin animaciones.
 
 **Para responder por voz:** "¿Qué es el porcentaje de la agenda?" → Cuántos turnos del día ya están confirmados (incluye los que están en sala o ya fueron atendidos), sin contar los cancelados. "¿Qué significa PRÓXIMO?" → Es el siguiente turno confirmado de hoy.
+
+## Ingreso con foto (26/12/2026)
+- El ingreso de la agenda muestra la misma foto que el del Hub: arriba en el celular y a la izquierda en la computadora. Se entra igual que antes, y «‹ Inicio» sigue llevando al Hub.
+- La foto es `imagenes/ingreso.webp`: si se cambia, cambia en los dos ingresos.
