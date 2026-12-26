@@ -1,0 +1,30 @@
+/* Ingreso DOMino: foto del rubro y acceso en dos planos, con corte en ángulo.
+   Celular: la foto va arriba. PC (desde 1000 px) y celular acostado: la foto ocupa la izquierda.
+   La foto es imagenes/ingreso.webp; --foto-pos dice qué parte se ve si hay que recortarla. */
+.ingreso{min-height:100vh;min-height:100svh;background:var(--bg-base)}
+.ingreso::before{content:"";display:block;height:clamp(210px,40vh,560px);background:url(imagenes/ingreso.webp) var(--foto-pos,50% 50%)/cover;clip-path:polygon(0 0,100% 0,100% calc(100% - 13vw),0 100%)}
+.acceso{width:100%;max-width:420px;margin:0 auto;padding:6px 20px calc(28px + env(safe-area-inset-bottom,0px));text-align:center}
+.acceso .logo{display:block;width:210px;height:166px;margin:0 auto;object-fit:cover;mix-blend-mode:lighten}
+.acceso h1{font:600 1.15rem/1.3 var(--font-display);letter-spacing:.18em;text-indent:.18em;text-transform:uppercase;color:var(--gold)}
+.acceso .sub{margin-top:4px;color:var(--text-muted);font-size:.9rem}
+.acceso .olvide{display:inline-block;padding:12px;color:var(--gold);font-size:.9rem}
+.acceso .ayuda{color:var(--text-muted);font-size:.85rem;line-height:1.5}
+.acceso .demo{margin-top:24px;padding-top:20px;border-top:1px solid var(--hairline)}
+.acceso .demo h2{font-size:1.05rem;margin-bottom:6px}
+.acceso .demo p{color:var(--text-muted);font-size:.85rem;margin-bottom:14px}
+.acceso .demo div{display:grid;gap:8px}
+.acceso .demo button{min-height:48px}
+.acceso .firma{margin-top:28px;color:var(--text-muted);font-size:.75rem;line-height:1.6}
+.acceso .firma a{color:var(--gold)}
+
+/* Ingreso líquido (dom-login.js) con los colores de la marca */
+#dl-host{margin:14px auto 0}
+#dl-host .dl{--dl-pill-a:#f3dc8f;--dl-pill-b:#c99a2e;--dl-pill-tx:#14110a;--dl-field:#141416;--dl-field-bd:rgba(212,175,55,.18);--dl-tx:#f2efe6;--dl-mut:#a8a396;--dl-accent:#d4af37;--dl-ok:#4CC38A;--dl-bad:#FF6B61;font-family:Montserrat,sans-serif}
+
+@media (min-width:1000px),(min-width:600px) and (max-height:480px) and (orientation:landscape){
+  .ingreso::before{position:fixed;inset:0 42% 0 0;height:auto;clip-path:polygon(0 0,100% 0,calc(100% - 9vw) 100%,0 100%)}
+  .ingreso{display:flex;align-items:center;justify-content:flex-end}
+  .acceso{width:42%;max-width:none;margin:0;padding:32px clamp(32px,4vw,80px)}
+  .acceso>*{max-width:380px;margin-inline:auto}
+  .acceso .logo{width:240px;height:190px}
+}

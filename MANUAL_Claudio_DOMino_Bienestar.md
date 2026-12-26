@@ -218,3 +218,11 @@ La pantalla de ingreso muestra un solo botón dorado **Ingresar**. Al tocarlo, e
   - *«No me llegó el mail»*: que revise spam o promociones y que vuelva a ingresar (se manda otro). Si sigue sin llegar, que use «¿Olvidaste tu contraseña?»: ese mail también confirma el correo.
   - *«Me dice que falta confirmar pero ya toqué el enlace»*: que cierre la app y vuelva a ingresar con su clave.
   - *«Dice que el correo ya tenía cuenta»* (al dar de alta a alguien): la persona conserva su clave. Si no la recuerda, o no fue ella quien creó esa cuenta, que use «Olvidé mi contraseña»: al cambiar la clave se cierra cualquier otra sesión.
+
+## Pantalla de ingreso con foto (26/12/2026)
+- La pantalla de ingreso (la del equipo y el portal de socios) muestra una foto del rubro: una persona entrenando en la colchoneta, con sol por la ventana. En la computadora ocupa la parte izquierda; en el celular va arriba. El corte en diagonal es el mismo en toda la familia DOMino.
+- Se entra igual que antes: no cambió ningún paso ni ninguna clave.
+- **Para cambiar la foto:** reemplazar `imagenes/ingreso.webp` por otra con el mismo nombre (unos 1660 × 1440 px).
+- Foto: fotograma de un video de Roman Odintsov en Pexels (uso libre): https://www.pexels.com/video/woman-doing-exercise-6153969/
+
+**Dirección de arte usada:** concepto «el oficio en primer plano»; estructura de dos planos (foto y acceso); gesto: corte en ángulo, compartido por la familia.

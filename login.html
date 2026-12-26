@@ -3,51 +3,36 @@
 <head>
     <meta charset="UTF-8">
     <script src="demo/boot.js"></script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Ingresar | DOMino Bienestar</title>
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="hub.css">
+    <link rel="stylesheet" href="ingreso.css">
     <link rel="manifest" href="manifest.json">
-<style>
-  /* Ingreso líquido DOMino (dom-login.js) con los colores de la marca */
-  #dl-host .dl{--dl-pill-a:#f3dc8f;--dl-pill-b:#c99a2e;--dl-pill-tx:#14110a;--dl-field:#141416;--dl-field-bd:rgba(212,175,55,.18);--dl-tx:#f2efe6;--dl-mut:#a8a396;--dl-accent:#d4af37;--dl-ok:#4CC38A;--dl-bad:#FF6B61;font-family:Montserrat,sans-serif}
-  #dl-host{margin:6px 0 2px}
-</style>
 </head>
-<body style="display: flex; justify-content: center; align-items: center; min-height: 100vh;">
-    <div style="width: 100%; max-width: 420px; padding: 20px;">
-        
-        <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 40px;">
-            <img src="imagenes/logo.png" alt="DOMino" style="height: 70px;">
-        </div>
+<body class="ingreso" style="--foto-pos:45% 30%">
+    <main class="acceso">
+        <img class="logo" src="imagenes/logo.png" alt="DOMino by The DOM">
+        <h1>Bienestar</h1>
+        <p class="sub">Ingresá tus credenciales para continuar</p>
 
-        <div class="upload-card">
-            <h3 style="text-align: center; margin-bottom: 5px;">Bienvenido</h3>
-            <p style="text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-bottom: 25px;">Ingresá tus credenciales para continuar</p>
-            
-            <div id="dl-host"></div>
-            <p style="text-align: center; margin-top: 15px; font-size: 0.85rem;">
-    <a href="#" id="link-recuperar" style="color: var(--text-muted);">¿Olvidaste tu contraseña?</a>
-    <p style="color: var(--text-muted); font-size: .8rem; margin-top: 12px; line-height: 1.4;">¿Primera vez? Revise su correo: el centro le envió un mensaje para crear su clave.</p>
-</p>
-            </div>
+        <div id="dl-host"></div>
+        <a href="#" id="link-recuperar" class="olvide">¿Olvidaste tu contraseña?</a>
+        <p class="ayuda">¿Primera vez? Revise su correo: el centro le envió un mensaje para crear su clave.</p>
 
-
-        <div class="upload-card" id="demo-caja" style="display:none;margin-top:20px;text-align:center">
-            <h3 style="margin-bottom:6px">Probar la demostración</h3>
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 14px;">Sin cuenta, con datos inventados de un centro de bienestar de ejemplo. Elija con qué nivel recorrerla.</p>
-            <div style="display:grid;gap:8px">
+        <div class="demo" id="demo-caja" style="display:none">
+            <h2>Probar la demostración</h2>
+            <p>Sin cuenta, con datos inventados de un centro de bienestar de ejemplo. Elija con qué nivel recorrerla.</p>
+            <div>
                 <button type="button" class="btn-primary" data-demo="direccion@demo.com">Entrar como Dirección</button>
                 <button type="button" class="btn-primary" data-demo="profesor@demo.com" style="opacity:.9">Entrar como Profesor/a</button>
                 <button type="button" class="btn-primary" data-demo="recepcion@demo.com" style="opacity:.8">Entrar como Recepción</button>
             </div>
         </div>
 
-        <p style="text-align: center; color: var(--text-muted); font-size: 0.75rem; margin-top: 20px;">
-            DOMino © 2026 · The DOM Studio Web
-        </p>
-    </div>
+        <p class="firma">Desarrollado por <a href="https://thedomstudioweb.github.io/" target="_blank" rel="noopener">The DOM Studio Web</a><br>WhatsApp 261-3431216 · thedomstudioweb@gmail.com</p>
+    </main>
     <script src="dom-login.js"></script>
     <script type="module" src="login.js"></script>
     <script>
