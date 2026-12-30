@@ -39,7 +39,8 @@ T('prueba vencida, centro suspendido, usuario inactivo o sin centro: rechazados'
   assert.strictEqual(m.llamar({ accion: 'sesion_fb', id_token: p({ neg: { estado: 'suspendido' } }) }).error, 'negocio_vencido');
   assert.strictEqual(m.llamar({ accion: 'sesion_fb', id_token: p({ neg: { estado: 'activo' }, perfil: { activo: false } }) }).error, 'usuario_invalido');
   assert.strictEqual(m.llamar({ accion: 'sesion_fb', id_token: p({ neg: { estado: 'activo' }, perfil: { negocio_id: '' } }) }).error, 'usuario_invalido');
-  assert(m.llamar({ accion: 'sesion_fb', id_token: p({ neg: { estado: 'prueba' } }) }).ok, 'prueba sin vence todavía (primer ingreso) entra');
+  assert(m.llamar({ accion: 'sesion_fb', id_token: p({ neg: { estado: 'prueba', creado: new Date(HOY - 5 * 86400000).toISOString() } }) }).ok, 'prueba sin vence todavía (primer ingreso) entra');
+  assert.strictEqual(m.llamar({ accion: 'sesion_fb', id_token: p({ neg: { estado: 'prueba', creado: new Date(HOY - 40 * 86400000).toISOString() } }) }).error, 'negocio_vencido');
 });
 T('un token de Firestore no válido (reglas lo niegan) no abre sesión', () => { const m = nuevo(); assert.strictEqual(m.llamar({ accion: 'sesion_fb', id_token: jwt('x@y.test') }).error, 'sesion_invalida'); });
 

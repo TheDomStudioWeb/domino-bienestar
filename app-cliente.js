@@ -247,7 +247,7 @@ entregas.forEach((entrega) => {
                     ${esc(entrega.categoria)} | ${esc(entrega.fecha_envio)}
                 </p>
             </div>
-            <a href="${esc(entrega.url_descarga)}" target="_blank" rel="noopener" class="btn-activar">
+            <a href="${/^https:\/\//i.test(entrega.url_descarga || '') ? esc(entrega.url_descarga) : '#'}" target="_blank" rel="noopener" class="btn-activar">
                 Descargar
             </a>
         </div>
