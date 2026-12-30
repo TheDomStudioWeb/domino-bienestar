@@ -13,9 +13,11 @@ service cloud.firestore {
     function esSuperadmin() { return logueado() && exists(/databases/$(database)/documents/superadmins/$(mail())); }
 
     // Un centro está vigente si está activo, o en prueba y la semana todavía no terminó.
+    // Sin fecha de vencimiento (nadie de la Dirección ingresó todavía), vale hasta 30 días después del alta.
     function vigente(nid) {
       let n = get(/databases/$(database)/documents/negocios/$(nid)).data;
-      return n.estado == 'activo' || (n.estado == 'prueba' && (n.get('vence', null) == null || n.vence > request.time));
+      return n.estado == 'activo' || (n.estado == 'prueba' && (n.get('vence', null) != null ? n.vence > request.time
+        : (n.get('creado', null) != null && n.creado + duration.value(30, 'd') > request.time)));
     }
     function personalDe(nid) { return activoG() && perfilDe().negocio_id == nid && vigente(nid); }
     function seniorDe(nid) { return personalDe(nid) && perfilDe().rol_jerarquia == 'senior'; }
@@ -61,13 +63,24 @@ service cloud.firestore {
       // Socios: el personal gestiona todo; el socio ve solo su ficha.
       match /clients/{id} {
         allow read: if personalDe(nid) || (logueado() && vigente(nid) && resource.data.usuario_id == request.auth.token.email) || tieneAcceso(nid, id);
-        allow write: if personalDe(nid);
+        allow create, update: if personalDe(nid);
+        allow delete: if seniorDe(nid);
       }
 
-      // Documentos: personal total; el socio ve y sube solo los de su ficha.
+      // Documentos: personal total; el socio ve y sube solo los de su ficha, con los campos de siempre y un enlace https.
+      function documentoValido() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['cliente_id', 'categoria', 'nombre_archivo', 'fecha_subida', 'estado', 'url_descarga'])
+          && d.nombre_archivo is string && d.nombre_archivo.size() <= 300
+          && d.get('categoria', '') is string && d.get('categoria', '').size() <= 100
+          && d.get('fecha_subida', '') is string && d.get('fecha_subida', '').size() <= 40
+          && d.get('estado', 'Pendiente de Procesar') == 'Pendiente de Procesar'
+          && d.url_descarga is string && d.url_descarga.size() <= 2000 && d.url_descarga.matches('https://.*');
+      }
       match /documents/{id} {
-        allow read: if personalDe(nid) || esDueno(nid, resource.data.cliente_id) || tieneAcceso(nid, resource.data.cliente_id);
-        allow create: if personalDe(nid) || esDueno(nid, request.resource.data.cliente_id) || puede(nid, request.resource.data.cliente_id, 'puede_subir');
+        allow read: if personalDe(nid) || esDueno(nid, resource.data.cliente_id) || puede(nid, resource.data.cliente_id, 'puede_descargar');
+        allow create: if personalDe(nid)
+          || (documentoValido() && (esDueno(nid, request.resource.data.cliente_id) || puede(nid, request.resource.data.cliente_id, 'puede_subir')));
         allow update, delete: if personalDe(nid);
       }
 
@@ -83,8 +96,12 @@ service cloud.firestore {
         allow write: if personalDe(nid);
       }
 
+      // Chat interno: cada uno escribe con su propia cuenta; solo la Dirección borra.
       match /mensajes/{id} {
-        allow read, write: if personalDe(nid);
+        allow read: if personalDe(nid);
+        allow create: if personalDe(nid) && request.resource.data.autor_uid == request.auth.uid;
+        allow update: if false;
+        allow delete: if seniorDe(nid);
       }
 
       // Presupuestos y cobros (módulo Odontología): todo el personal del centro (también Recepción).

@@ -22,6 +22,8 @@ const storage = getStorage(app);
 const auth = getAuth(app);
 
 // Escapa texto antes de insertarlo como HTML (nombres, archivos, mensajes)
+// Solo se abren enlaces https (nunca «javascript:» u otros)
+const enlaceSeguro = (u) => /^https:\/\//i.test(String(u ?? '').trim()) ? String(u).trim() : '';
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 window.DOMINO = { db, auth, esc, listo: false };
 
@@ -875,6 +877,7 @@ window.cargarPrioridades = async function() {
 
 window.descargarDocumento = async function(id, url, nombreEmpresa, categoria, nombreArchivo) {
     try {
+        if (!enlaceSeguro(url)) { alert('Este documento no tiene un enlace válido.'); return; }
         const nombreDescarga = `${nombreEmpresa}_${categoria}_${nombreArchivo}`;
         const urlDescarga = url + '&response-content-disposition=attachment';
 window.open(urlDescarga, '_blank');
@@ -1333,7 +1336,7 @@ window.abrirModalDocsTarea = async function(idTarea, tituloTarea) {
                                 ${esc(documento.categoria)} | ${esc(documento.fecha_subida)}
                             </p>
                         </div>
-                        ${documento.url_descarga ? `<a href="${esc(documento.url_descarga)}" target="_blank" rel="noopener" class="btn-action">Descargar</a>` : `<span style="font-size:0.75rem;color:var(--text-muted);">Sin archivo</span>`}
+                        ${enlaceSeguro(documento.url_descarga) ? `<a href="${esc(enlaceSeguro(documento.url_descarga))}" target="_blank" rel="noopener" class="btn-action">Descargar</a>` : `<span style="font-size:0.75rem;color:var(--text-muted);">Sin archivo</span>`}
                     </div>
                 `;
             });

@@ -36,7 +36,7 @@ export async function llamar(accion, datos = {}, ms = 25000) {
 export const MENSAJES = {
   negocio_vencido: 'La prueba de este centro terminó o el centro está suspendido. Escríbanos para continuar.', negocio_inexistente: 'No encontramos este centro.', usuario_invalido: 'Esta cuenta no tiene acceso a la agenda.',
   horario_ocupado: 'Ese horario acaba de ser tomado. Elija otro, por favor.', fuera_de_horario: 'Ese horario ya no está disponible.', sistema_ocupado: 'Hay mucha demanda en este momento. Intente de nuevo en unos segundos.',
-  falta_nombre: 'Escriba su nombre.', falta_telefono: 'Escriba un teléfono de contacto.', email_invalido: 'El correo no parece válido.', falta_consentimiento: 'Necesitamos su autorización para contactarlo por este turno.',
+  falta_nombre: 'Escriba su nombre.', nombre_invalido: 'Escriba solo su nombre, sin direcciones web.', falta_telefono: 'Escriba un teléfono de contacto.', email_invalido: 'El correo no parece válido.', falta_consentimiento: 'Necesitamos su autorización para contactarlo por este turno.',
   demasiadas_reservas: 'Ya hay varias solicitudes con este teléfono. Llámenos para gestionar más turnos.', fuera_de_plazo: 'Ya no se puede cancelar por este medio. Comuníquese con nosotros.', turno_no_encontrado: 'No encontramos ese turno. Revise el enlace.',
   sin_conexion: 'No hay conexión. Revise su internet e intente de nuevo.', tiempo_agotado: 'El servicio tarda en responder. Intente de nuevo.', servicio_invalido: 'Ese servicio no está disponible.', error_interno: 'Ocurrió un problema. Intente de nuevo en un momento.'
 };

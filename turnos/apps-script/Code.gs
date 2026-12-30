@@ -19,6 +19,11 @@ const MAX_INTENTOS_LOGIN = 5;
 const MIN_BLOQUEO_LOGIN = 10;
 const HASH_VUELTAS = 1000;
 const MAX_RESERVAS_TEL_DIA = 3;
+const MAX_RESERVAS_HORA = 20;        // solicitudes web por centro y por hora
+const MAX_RESERVAS_DIA = 80;         // solicitudes web por centro y por día
+const MAX_CORREOS_DESTINO_DIA = 3;   // correos por destinatario y por día (entre todos los centros)
+const MAX_CORREOS_CENTRO_DIA = 30;   // correos por reservas web, por centro y por día
+const MAX_CORREOS_WEB_DIA = 60;      // correos por reservas web entre todos los centros: el resto del cupo queda para recordatorios
 const ROLES = ['Senior', 'Mid Senior', 'Asistente', 'Profesional'];
 const ROLES_GESTION = ['Senior', 'Mid Senior'];
 const ROLES_AGENDA_TOTAL = ['Senior', 'Mid Senior', 'Asistente'];
@@ -79,7 +84,7 @@ function emailDeIdToken_(idToken) {
   if (pl.email_verified !== true) throw falla_('correo_sin_confirmar'); // nadie entra con el correo de otro: Firestore verifica la firma del token al leer el perfil
   return email;
 }
-function vigenteFb_(n) { if (!n) return false; if (n.estado === 'activo') return true; if (n.estado !== 'prueba') return false; return !n.vence || Date.parse(n.vence) > Date.now(); }
+function vigenteFb_(n) { if (!n) return false; if (n.estado === 'activo') return true; if (n.estado !== 'prueba') return false; return n.vence ? Date.parse(n.vence) > Date.now() : !!n.creado && Date.parse(n.creado) + 30 * 86400000 > Date.now(); } // sin fecha: hasta 30 días desde el alta (igual que las reglas)
 function sesionFb_(p) {
   const email = emailDeIdToken_(p.id_token), perfil = fsGet_('users/' + encodeURIComponent(email), p.id_token);
   if (!perfil || perfil.activo !== true || !perfil.negocio_id || !ROL_FB[perfil.rol_jerarquia]) return { ok: false, error: 'usuario_invalido' };
@@ -171,20 +176,24 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === 'widget') {
     if (p.negocio) { try { usarNegocio_(p.negocio); } catch (x) { return json_({ ok: false, error: 'sin_autorizacion' }); } }
-    // Solo lectura para el widget del teléfono. Clave larga en Propiedades del script (LAUNCHER_KEY); se crea con prepararWidget().
-    const clave = PropertiesService.getScriptProperties().getProperty('LAUNCHER_KEY');
-    if (!clave || p.key !== clave) return json_({ ok: false, error: 'sin_autorizacion' });
+    // Solo lectura para el widget del teléfono. Cada centro tiene su propia clave en Propiedades del script; se crean con prepararWidget().
+    const clave = PropertiesService.getScriptProperties().getProperty(propWidget_(NEG_));
+    if (!clave || !iguales_(clave, String(p.key || ''))) return json_({ ok: false, error: 'sin_autorizacion' });
     try { return json_(resumenWidget_()); } catch (err) { return json_({ ok: false, error: 'error' }); }
   }
   return json_({ ok: true, servicio: 'DOMino Turnos' });
 }
 
-/** Ejecutar UNA vez desde el editor: crea la clave del widget y la muestra en el registro. */
+// Nombre de la propiedad con la clave del widget: una por centro (WIDGET_<centro>); LAUNCHER_KEY vale solo para la planilla del script.
+function propWidget_(nid) { return nid ? 'WIDGET_' + nid : 'LAUNCHER_KEY'; }
+/** Ejecutar desde el editor: crea la clave del widget de cada centro (si falta) y las muestra en el registro. A cada centro se le pasa SOLO la suya. */
 function prepararWidget() {
-  const props = PropertiesService.getScriptProperties();
-  if (!props.getProperty('LAUNCHER_KEY')) props.setProperty('LAUNCHER_KEY', Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''));
-  console.log('Clave del widget (LAUNCHER_KEY): ' + props.getProperty('LAUNCHER_KEY'));
-  console.log('Dirección: <URL de la aplicación web>?action=widget&key=<la clave de arriba>');
+  const props = PropertiesService.getScriptProperties(), nueva = () => Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  [''].concat(directorio_().map(x => x.nid)).forEach(nid => {
+    const k = propWidget_(nid); if (!props.getProperty(k)) props.setProperty(k, nueva());
+    console.log((nid || 'Planilla del script') + ' · clave del widget (' + k + '): ' + props.getProperty(k));
+  });
+  console.log('Dirección: <URL de la aplicación web>?action=widget&negocio=<centro>&key=<la clave de ese centro>');
 }
 
 // Resumen para el widget: turnos de hoy, solicitudes por confirmar y novedades de las últimas 48 h.
@@ -435,6 +444,7 @@ function reservar_(p) {
   const c = config_();
   const nombre = limpiar_(p.nombre, 80), tel = String(p.tel || '').replace(/[^\d+]/g, '').slice(0, 20), email = limpiar_(p.email, 80);
   if (nombre.length < 2) throw falla_('falta_nombre');
+  if (conEnlace_(nombre) || conEnlace_(p.sujeto_nombre)) throw falla_('nombre_invalido');
   if (tel.length < 6) throw falla_('falta_telefono');
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw falla_('email_invalido');
   if (!p.consentimiento) throw falla_('falta_consentimiento');
@@ -443,12 +453,42 @@ function reservar_(p) {
   if (n >= MAX_RESERVAS_TEL_DIA) throw falla_('demasiadas_reservas');
   const sv = activos_(HOJAS.servicios).find(x => String(x.id) === String(p.servicio_id));
   if (!sv || String(sv.publico).toLowerCase() === 'no') throw falla_('servicio_invalido');
+  if (!contarHora_('rh_' + NEG_, MAX_RESERVAS_HORA, true) || !contarDia_([['r_' + NEG_, MAX_RESERVAS_DIA]], true)) throw falla_('sistema_ocupado');
   const estado = c.modo_reserva === 'inmediata' ? 'Confirmado' : 'Por confirmar';
   const t = ocuparYGuardar_({ estado: estado, fecha: p.fecha, hora: p.hora, recurso_id: p.recurso_id, servicio_id: p.servicio_id, contacto_nombre: nombre, contacto_tel: tel, contacto_email: email, sujeto_nombre: limpiar_(p.sujeto_nombre, 60), sujeto_tipo: limpiar_(p.sujeto_tipo, 30), nota: esSalud_(c) ? '' : limpiar_(p.nota, 300), origen: 'web', consentimiento: 'si' });
-  cache.put(kT, String(n + 1), 86400);
-  avisoCorreo_(t, estado === 'Confirmado' ? 'confirmado' : 'recibido', c);
+  cache.put(kT, String(n + 1), 21600); contarHora_('rh_' + NEG_, MAX_RESERVAS_HORA); contarDia_([['r_' + NEG_, MAX_RESERVAS_DIA]]); // solo cuentan las reservas que se concretaron
+  if (email && puedeAvisar_(email)) avisoCorreo_(t, estado === 'Confirmado' ? 'confirmado' : 'recibido', c);
   const rr = activos_(HOJAS.recursos).find(x => String(x.id) === String(t.recurso_id));
   return { ok: true, codigo: t.codigo, estado: estado, fecha: t.fecha, hora: t.hora, profesional: rr ? rr.nombre : '', sede: t.sede || '' };
+}
+// Un nombre no lleva direcciones web: viaja en los correos que salen a nombre del centro.
+function conEnlace_(v) { return /:\/\/|www\.|[^\s@]+\.(com|net|org|info|ar|io|app|xyz|link|site|online|top|ly|me|co|gl|shop|club)(\b|\/)/i.test(String(v || '')); }
+// Contadores con tope. Con «solo mirar» no suman: dicen si queda lugar. Con cerrojo, para que dos pedidos juntos no cuenten como uno.
+// Los topes por día van en Propiedades (la caché dura 6 horas como máximo); una sola propiedad, que se reinicia cada día.
+function contarHora_(clave, tope, soloMirar) {
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) return false;
+  try {
+    const cache = CacheService.getScriptCache(), k = clave + '_' + Math.floor(Date.now() / 3600000), n = Number(cache.get(k) || 0);
+    if (n >= tope) return false;
+    if (soloMirar) return true;
+    cache.put(k, String(n + 1), 3700); return true;
+  } finally { lock.releaseLock(); }
+}
+function contarDia_(topes, soloMirar) { // topes: [[clave, máximo], …]; suma en todos o en ninguno
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) return false;
+  try {
+    const props = PropertiesService.getScriptProperties(), d = deMin_(ahoraMin_()).fecha;
+    let x = {}; try { x = JSON.parse(props.getProperty('TOPES_DIA') || '{}'); } catch (e) {}
+    if (x.d !== d) x = { d: d, n: {} };
+    if (topes.some(t => (x.n[t[0]] || 0) >= t[1])) return false;
+    if (soloMirar) return true;
+    topes.forEach(t => { x.n[t[0]] = (x.n[t[0]] || 0) + 1; });
+    props.setProperty('TOPES_DIA', JSON.stringify(x)); return true;
+  } catch (e) { console.warn('topes: ' + e); return false; } finally { lock.releaseLock(); }
+}
+function puedeAvisar_(email) {
+  const h = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(email.toLowerCase(), 'destino')).slice(0, 12);
+  return contarDia_([['c_' + h, MAX_CORREOS_DESTINO_DIA], ['m_' + NEG_, MAX_CORREOS_CENTRO_DIA], ['m*', MAX_CORREOS_WEB_DIA]]);
 }
 function limpiar_(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max); }
 
@@ -484,7 +524,7 @@ function cambiarEstadoInterno_(id, nuevo, motivo) {
     if (TRANSICIONES[actual].indexOf(nuevo) < 0) throw falla_('estado_invalido');
     if (nuevo === 'No vino' && aMin_(String(val('fecha').getValue()), String(val('hora').getValue())) > ahoraMin_()) throw falla_('aun_no_es_la_hora');
     val('estado').setValue(nuevo);
-    if (motivo) val('motivo_cancelacion').setValue(motivo);
+    if (motivo) val('motivo_cancelacion').setValue(valorCelda_('motivo_cancelacion', motivo));
     val('actualizado').setValue(new Date().toISOString());
     if (nuevo === 'Cancelado' || nuevo === 'No vino' || nuevo === 'Reprogramado') liberarSlots_(id);
     return true;
@@ -530,7 +570,7 @@ function vincularCliente_(p, u) {
     const d = sh.getDataRange().getValues(), tel = String(t.contacto_tel).replace(/[^\d]/g, ''); let n = 0;
     for (let i = 1; i < d.length; i++) {
       const propio = String(d[i][iId]) === String(t.id), mismoTel = tel.length >= 6 && String(d[i][iT]).replace(/[^\d]/g, '') === tel && !d[i][iC];
-      if (propio || mismoTel) { sh.getRange(i + 1, iC + 1).setValue(cid); sh.getRange(i + 1, iN + 1).setValue(nom); n++; }
+      if (propio || mismoTel) { sh.getRange(i + 1, iC + 1).setValue(valorCelda_('cliente_id', cid)); sh.getRange(i + 1, iN + 1).setValue(valorCelda_('cliente_nombre', nom)); n++; }
     }
     return { ok: true, vinculados: n };
   } finally { lock.releaseLock(); }
@@ -893,6 +933,7 @@ function guardarHorarios_(p, u) {
 function ponerConfig_(clave, valor) {
   const sh = obtenerHoja_(HOJAS.config), d = sh.getDataRange().getValues(); let fila = -1;
   for (let i = 1; i < d.length; i++) if (String(d[i][0]).trim() === clave) fila = i + 1;
+  valor = valorCelda_(clave, valor);
   if (fila > 0) sh.getRange(fila, 2).setValue(valor); else sh.appendRow([clave, valor]);
   invalidarHoja_(HOJAS.config);
 }
